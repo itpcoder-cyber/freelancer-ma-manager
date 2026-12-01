@@ -1,0 +1,219 @@
+isli_version: "2.0"
+id: "freelancer-ma-manager"
+name: "Freelancer.ma Manager"
+description: "Search and filter missions on freelancer.ma, inspect mission details, authenticate, manage account/dashboard, submit offers, and publish missions."
+version: "1.0.0"
+author: "ISLI Community"
+category: "web"
+
+runtime:
+  port: 8000
+  build:
+    context: "."
+    dockerfile: "Dockerfile"
+
+auth:
+  type: "internal_jwt"
+
+config:
+  - key: FREELANCER_MA_EMAIL
+    label: "Freelancer.ma Email"
+    description: "Account email address for authenticated actions on freelancer.ma."
+    required: false
+    secret: true
+  - key: FREELANCER_MA_PASSWORD
+    label: "Freelancer.ma Password"
+    description: "Account password for authenticated actions on freelancer.ma."
+    required: false
+    secret: true
+  - key: FREELANCER_MA_COOKIES
+    label: "Session Cookies JSON (Optional)"
+    description: "Optional JSON object of browser cookies (e.g. freelancerma-session, XSRF-TOKEN) to reuse an existing session."
+    required: false
+    secret: true
+  - key: REQUEST_TIMEOUT
+    label: "HTTP Request Timeout (seconds)"
+    description: "Per-request HTTP timeout in seconds."
+    default: "20"
+    required: false
+    secret: false
+  - key: REQUEST_DELAY
+    label: "Request Delay (seconds)"
+    description: "Minimum delay between consecutive HTTP requests to avoid rate-limiting."
+    default: "1.5"
+    required: false
+    secret: false
+
+tools:
+  - name: "login"
+    description: "Authenticate to freelancer.ma using configured or provided credentials/cookies and establish an active session."
+    endpoint: "login"
+    method: "POST"
+    parameters:
+      type: "object"
+      properties:
+        email:
+          type: "string"
+          description: "Optional email override (defaults to FREELANCER_MA_EMAIL)."
+        password:
+          type: "string"
+          description: "Optional password override (defaults to FREELANCER_MA_PASSWORD)."
+        cookies_json:
+          type: "string"
+          description: "Optional JSON string of cookies to load directly."
+      required: []
+
+  - name: "session_status"
+    description: "Check whether the current freelancer.ma session is authenticated and return account summary and active currency."
+    endpoint: "session-status"
+    method: "POST"
+    parameters:
+      type: "object"
+      properties: {}
+      required: []
+
+  - name: "search_missions"
+    description: "Scrape and filter open missions on freelancer.ma by category, keyword, city, work mode, skill, and pagination."
+    endpoint: "search-missions"
+    method: "POST"
+    parameters:
+      type: "object"
+      properties:
+        category:
+          type: "string"
+          description: "Optional category slug (e.g. 'developpement', 'ia', 'graphisme', 'marketing-vente', 'redaction-traduction', 'bdd-reseau-cloud', 'e-commerce-cms-erp', 'autres-services')."
+        search:
+          type: "string"
+          description: "Optional keyword search query."
+        city:
+          type: "string"
+          description: "Optional city name or slug filter."
+        work_modes:
+          type: "array"
+          items:
+            type: "string"
+          description: "Optional work mode filters (e.g. ['remote'])."
+        skill:
+          type: "string"
+          description: "Optional skill slug filter."
+        page:
+          type: "integer"
+          description: "Starting page number (default 1)."
+        max_pages:
+          type: "integer"
+          description: "Maximum number of pages to fetch (default 1, max 10)."
+      required: []
+
+  - name: "get_mission_detail"
+    description: "Fetch full details for a single mission on freelancer.ma, including JSON-LD metadata, description, skills, and existing bids."
+    endpoint: "get-mission-detail"
+    method: "POST"
+    parameters:
+      type: "object"
+      properties:
+        slug_or_url:
+          type: "string"
+          description: "Mission slug or full https://www.freelancer.ma/missions/... URL."
+      required: ["slug_or_url"]
+
+  - name: "submit_offer"
+    description: "Submit (or edit) a quote/offer (devis) on a mission using the authenticated freelancer.ma session."
+    endpoint: "submit-offer"
+    method: "POST"
+    parameters:
+      type: "object"
+      properties:
+        slug_or_url:
+          type: "string"
+          description: "Mission slug or full URL."
+        message:
+          type: "string"
+          description: "Proposal message explaining approach, timeline, and experience."
+        price:
+          type: "number"
+          description: "Proposed price in the active account currency."
+        edit_existing:
+          type: "boolean"
+          description: "Set true to edit an already submitted bid instead of creating a new one."
+      required: ["slug_or_url", "message", "price"]
+
+  - name: "toggle_favorite_mission"
+    description: "Add or remove a mission from favorites on freelancer.ma."
+    endpoint: "toggle-favorite-mission"
+    method: "POST"
+    parameters:
+      type: "object"
+      properties:
+        slug_or_url:
+          type: "string"
+          description: "Mission slug or full URL."
+      required: ["slug_or_url"]
+
+  - name: "reveal_bid_price"
+    description: "Reveal the price of a specific bid on a mission page when permitted for the authenticated account."
+    endpoint: "reveal-bid-price"
+    method: "POST"
+    parameters:
+      type: "object"
+      properties:
+        slug_or_url:
+          type: "string"
+          description: "Mission slug or full URL."
+        bid_id:
+          type: "integer"
+          description: "Numeric bid ID from get_mission_detail."
+      required: ["slug_or_url", "bid_id"]
+
+  - name: "get_account_dashboard"
+    description: "Fetch authenticated account pages (/mon-compte/, /suivi/, /abonnement/) and return structured profile, tracking, and subscription info."
+    endpoint: "get-account-dashboard"
+    method: "POST"
+    parameters:
+      type: "object"
+      properties: {}
+      required: []
+
+  - name: "switch_currency"
+    description: "Switch the display currency on freelancer.ma (MAD, EUR, or USD)."
+    endpoint: "switch-currency"
+    method: "POST"
+    parameters:
+      type: "object"
+      properties:
+        currency:
+          type: "string"
+          enum: ["MAD", "EUR", "USD"]
+          description: "Target currency code."
+      required: ["currency"]
+
+  - name: "publish_mission"
+    description: "Publish a new mission on freelancer.ma via /missions/publier/ using the authenticated session."
+    endpoint: "publish-mission"
+    method: "POST"
+    parameters:
+      type: "object"
+      properties:
+        title:
+          type: "string"
+          description: "Mission title."
+        description:
+          type: "string"
+          description: "Detailed mission description."
+        category:
+          type: "string"
+          description: "Optional category slug or ID."
+        budget:
+          type: "number"
+          description: "Optional estimated budget."
+        work_mode:
+          type: "string"
+          description: "Optional work mode (e.g. 'remote', 'onsite')."
+        city:
+          type: "string"
+          description: "Optional city name."
+        skills:
+          type: "array"
+          items:
+            type: "string"
+          description: "Optional list of required skill names."
+      required: ["title", "description"]
