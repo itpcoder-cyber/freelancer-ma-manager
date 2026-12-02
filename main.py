@@ -1,8 +1,13 @@
 """ISLI AI v2.0 HTTP microservice for Freelancer.ma Manager."""
 
 import os
+import sys
 from pathlib import Path
 from typing import Any, Callable
+
+SRC_DIR = Path(__file__).parent / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
 import jwt
 import yaml
