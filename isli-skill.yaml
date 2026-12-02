@@ -2,7 +2,7 @@ isli_version: "2.0"
 id: "freelancer-ma-manager"
 name: "Freelancer.ma Manager"
 description: "Search and filter missions on freelancer.ma, inspect mission details, authenticate, manage account/dashboard, submit offers, and publish missions."
-version: "1.0.0"
+version: "1.0.1"
 author: "ISLI Community"
 category: "web"
 
